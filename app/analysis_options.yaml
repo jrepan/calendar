@@ -1,0 +1,8 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  # The tools installed by setup.sh are not part of the app.
+  exclude:
+    - flutter/**
+    - pub-cache/**
+    - android-sdk/**

@@ -1,0 +1,37 @@
+name: Android APK
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Create the Android project
+        run: ./setup-android.sh
+      - name: Check the code
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Build the APK
+        run: flutter build apk --debug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: calendar-apk
+          path: app/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
