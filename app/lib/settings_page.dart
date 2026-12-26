@@ -15,12 +15,9 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   final _form = GlobalKey<FormState>();
-  final _host = TextEditingController();
-  final _port = TextEditingController(text: '5432');
-  final _database = TextEditingController(text: 'calendar');
-  final _username = TextEditingController();
-  final _password = TextEditingController();
+  final _url = TextEditingController();
   final _ca = TextEditingController();
+  var _urlVisible = false;
 
   @override
   void initState() {
@@ -32,11 +29,7 @@ class _SettingsPageState extends State<SettingsPage> {
     try {
       final s = await widget.store.load();
       if (!mounted) return;
-      _host.text = s.host;
-      _port.text = '${s.port}';
-      _database.text = s.database;
-      _username.text = s.username;
-      _password.text = s.password;
+      _url.text = s.url;
       _ca.text = s.caCertificate;
     } catch (_) {
       // Unreadable storage: leave the form empty so it can be re-entered.
@@ -45,7 +38,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   void dispose() {
-    for (final c in [_host, _port, _database, _username, _password, _ca]) {
+    for (final c in [_url, _ca]) {
       c.dispose();
     }
     super.dispose();
@@ -55,11 +48,7 @@ class _SettingsPageState extends State<SettingsPage> {
     if (!_form.currentState!.validate()) return;
     try {
       await widget.store.save(DatabaseSettings(
-        host: _host.text.trim(),
-        port: int.parse(_port.text.trim()),
-        database: _database.text.trim(),
-        username: _username.text.trim(),
-        password: _password.text,
+        url: _url.text.trim(),
         caCertificate: _ca.text.trim(),
       ));
     } catch (e) {
@@ -77,10 +66,11 @@ class _SettingsPageState extends State<SettingsPage> {
     TextInputType? keyboard,
     int lines = 1,
     String? Function(String?)? validator,
+    Widget? suffixIcon,
   }) {
     return TextFormField(
       controller: controller,
-      decoration: InputDecoration(labelText: label),
+      decoration: InputDecoration(labelText: label, suffixIcon: suffixIcon),
       obscureText: secret,
       autocorrect: false,
       enableSuggestions: false,
@@ -104,18 +94,19 @@ class _SettingsPageState extends State<SettingsPage> {
               SubscriptionsSection(store: widget.store),
               const Divider(height: 32),
               Text('Database', style: Theme.of(context).textTheme.titleMedium),
-              _field(_host, 'Server address',
-                  keyboard: TextInputType.url, validator: requireText),
-              _field(_port, 'Port', keyboard: TextInputType.number,
-                  validator: (v) {
-                final port = int.tryParse(v?.trim() ?? '');
-                return port != null && port > 0 && port < 65536
-                    ? null
-                    : 'Enter a number from 1 to 65535';
-              }),
-              _field(_database, 'Database name', validator: requireText),
-              _field(_username, 'User name', validator: requireText),
-              _field(_password, 'Password', secret: true),
+              _field(
+                _url,
+                'postgresql://user:password@host/database?sslmode=verify-full',
+                secret: !_urlVisible,
+                suffixIcon: IconButton(
+                  icon: Icon(
+                      _urlVisible ? Icons.visibility_off : Icons.visibility),
+                  tooltip: _urlVisible ? 'Hide URL' : 'Show URL',
+                  onPressed: () => setState(() => _urlVisible = !_urlVisible),
+                ),
+                keyboard: TextInputType.url,
+                validator: requireText,
+              ),
               _field(_ca, 'Server certificate (optional, PEM text)',
                   keyboard: TextInputType.multiline, lines: 4),
               const SizedBox(height: 16),

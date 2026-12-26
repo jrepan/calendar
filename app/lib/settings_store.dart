@@ -5,24 +5,12 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'subscription.dart';
 
 class DatabaseSettings {
-  const DatabaseSettings({
-    this.host = '',
-    this.port = 5432,
-    this.database = 'calendar',
-    this.username = '',
-    this.password = '',
-    this.caCertificate = '',
-  });
+  const DatabaseSettings({this.url = '', this.caCertificate = ''});
 
-  final String host;
-  final int port;
-  final String database;
-  final String username;
-  final String password;
-
+  final String url;
   final String caCertificate;
 
-  bool get isComplete => host.isNotEmpty && username.isNotEmpty;
+  bool get isComplete => url.isNotEmpty;
 }
 
 class SettingsStore {
@@ -31,22 +19,14 @@ class SettingsStore {
   Future<DatabaseSettings> load() async {
     final values = await _storage.readAll();
     return DatabaseSettings(
-      host: values['host'] ?? '',
-      port: int.tryParse(values['port'] ?? '') ?? 5432,
-      database: values['database'] ?? 'calendar',
-      username: values['username'] ?? '',
-      password: values['password'] ?? '',
+      url: values['url'] ?? '',
       caCertificate: values['caCertificate'] ?? '',
     );
   }
 
   Future<void> save(DatabaseSettings s) async {
     final values = {
-      'host': s.host,
-      'port': '${s.port}',
-      'database': s.database,
-      'username': s.username,
-      'password': s.password,
+      'url': s.url,
       'caCertificate': s.caCertificate,
     };
     for (final entry in values.entries) {

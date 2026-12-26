@@ -21,28 +21,18 @@ VALUES (@uid:text, CAST(@date:text AS date), CAST(@end:text AS date),
         @title:text, NOW())
 ''';
 
-Future<T> _withVerifiedTlsConnection<T>(
+Future<T> _withConnection<T>(
     DatabaseSettings s, Future<T> Function(Connection) action) async {
-  SecurityContext? context;
   if (s.caCertificate.isNotEmpty) {
-    context = SecurityContext(withTrustedRoots: true)
-      ..setTrustedCertificatesBytes(utf8.encode(s.caCertificate));
+    SecurityContext.defaultContext
+        .setTrustedCertificatesBytes(utf8.encode(s.caCertificate));
   }
-  final connection = await Connection.open(
-    Endpoint(
-      host: s.host,
-      port: s.port,
-      database: s.database,
-      username: s.username,
-      password: s.password,
-    ),
-    settings: ConnectionSettings(
-      sslMode: SslMode.verifyFull,
-      securityContext: context,
-      connectTimeout: const Duration(seconds: 10),
-      queryTimeout: const Duration(seconds: 15),
-    ),
-  );
+  final Connection connection;
+  try {
+    connection = await Connection.openFromUrl(s.url);
+  } on FormatException {
+    throw const FormatException('Not a valid PostgreSQL URL');
+  }
   try {
     return await action(connection);
   } finally {
@@ -64,11 +54,11 @@ Future<List<Event>> _read(Connection connection) async {
 }
 
 Future<List<Event>> fetchEvents(DatabaseSettings s) =>
-    _withVerifiedTlsConnection(s, _read);
+    _withConnection(s, _read);
 
 // Keep in step with `update_event` in db.py.
 Future<List<Event>> saveEventAndFetchAll(DatabaseSettings s, Event event) =>
-    _withVerifiedTlsConnection(s, (connection) async {
+    _withConnection(s, (connection) async {
       await connection.runTx((tx) async {
         await tx.execute(Sql.named(_deleteSql),
             parameters: {'uid': event.uid});
@@ -83,7 +73,7 @@ Future<List<Event>> saveEventAndFetchAll(DatabaseSettings s, Event event) =>
     });
 
 Future<List<Event>> deleteEventAndFetchAll(DatabaseSettings s, String uid) =>
-    _withVerifiedTlsConnection(s, (connection) async {
+    _withConnection(s, (connection) async {
       await connection
           .execute(Sql.named(_deleteSql), parameters: {'uid': uid});
       return _read(connection);
