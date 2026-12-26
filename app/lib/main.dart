@@ -3,10 +3,10 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'month_page.dart';
 
-void main() => runApp(const CalendarApp());
+void main() => runApp(const KalenderApp());
 
-class CalendarApp extends StatelessWidget {
-  const CalendarApp({super.key});
+class KalenderApp extends StatelessWidget {
+  const KalenderApp({super.key});
 
   @override
   Widget build(BuildContext context) {

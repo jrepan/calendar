@@ -24,9 +24,10 @@ fi
 # Create the Android project files, which are not kept in Git.
 # Do not keep the sample test that flutter create adds: it does not fit this app.
 [ -e test ] && had_test=1 || had_test=
-flutter create --platforms=android --org io.github.jrepan --project-name calendar_app .
+flutter create --platforms=android --org io.github.jrepan --project-name kalender .
 [ -n "$had_test" ] || rm -rf test
 manifest=android/app/src/main/AndroidManifest.xml
+sed -i 's|android:label="[^"]*"|android:label="Kalender"|' "$manifest"
 # The app needs the network.
 grep -q 'android.permission.INTERNET' "$manifest" ||
     sed -i 's|^\( *\)<application|\1<uses-permission android:name="android.permission.INTERNET"/>\n\1<application|' "$manifest"
