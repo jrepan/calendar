@@ -28,10 +28,19 @@ jobs:
         run: ./setup-android.sh
       - name: Check the code
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
-      - name: Build the APK
-        run: flutter build apk --debug
+      - name: Build the APKs
+        run: |
+          flutter build apk --release
+          flutter build apk --debug
+          cp build/app/outputs/flutter-apk/app-release.apk kalendar.apk
+          cp build/app/outputs/flutter-apk/app-debug.apk kalendar-debug.apk
       - uses: actions/upload-artifact@v7
         with:
-          name: calendar-apk
-          path: app/build/app/outputs/flutter-apk/app-debug.apk
+          name: kalendar
+          path: app/kalendar.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kalendar-debug
+          path: app/kalendar-debug.apk
           if-no-files-found: error

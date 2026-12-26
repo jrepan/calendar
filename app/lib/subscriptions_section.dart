@@ -121,6 +121,7 @@ class _EditDialog extends StatefulWidget {
 
 class _EditDialogState extends State<_EditDialog> {
   final _form = GlobalKey<FormState>();
+  var _urlVisible = false;
   late final _name = TextEditingController(text: widget.old?.name ?? '');
   late final _url = TextEditingController(text: widget.old?.url ?? '');
   late var _color =
@@ -163,10 +164,18 @@ class _EditDialogState extends State<_EditDialog> {
               ),
               TextFormField(
                 controller: _url,
-                decoration:
-                    const InputDecoration(labelText: 'Link (https or webcal)'),
+                decoration: InputDecoration(
+                  labelText: 'Link (https or webcal)',
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                        _urlVisible ? Icons.visibility_off : Icons.visibility),
+                    tooltip: _urlVisible ? 'Hide link' : 'Show link',
+                    onPressed: () =>
+                        setState(() => _urlVisible = !_urlVisible),
+                  ),
+                ),
                 // Google's address is a secret.
-                obscureText: true,
+                obscureText: !_urlVisible,
                 autocorrect: false,
                 enableSuggestions: false,
                 validator: (v) =>

@@ -43,6 +43,17 @@ class SettingsStore {
     ];
   }
 
+  Future<Set<String>> loadHiddenSubscriptionIds() async {
+    final text = await _storage.read(key: 'hiddenSubscriptions');
+    if (text == null) return {};
+    return {...(jsonDecode(text) as List).cast<String>()};
+  }
+
+  Future<void> saveHiddenSubscriptionIds(Set<String> ids) => _storage.write(
+        key: 'hiddenSubscriptions',
+        value: jsonEncode(ids.toList()),
+      );
+
   Future<void> saveSubscriptions(List<Subscription> list) => _storage.write(
         key: 'subscriptions',
         value: jsonEncode([for (final s in list) s.toJson()]),

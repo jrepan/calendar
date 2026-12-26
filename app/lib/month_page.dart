@@ -11,7 +11,13 @@ import 'settings_page.dart';
 import 'settings_store.dart';
 import 'subscription.dart';
 import 'sync.dart';
+import 'theme.dart';
 import 'ui_helpers.dart';
+
+final _headerButtonStyle = IconButton.styleFrom(
+  backgroundColor: headerButtonColor,
+  foregroundColor: headerButtonTextColor,
+);
 
 class MonthPage extends StatefulWidget {
   const MonthPage({super.key});
@@ -25,6 +31,7 @@ class _MonthPageState extends State<MonthPage> with WidgetsBindingObserver {
   var _month = DateTime.utc(DateTime.now().year, DateTime.now().month);
   var _database = <Event>[];
   var _calendars = <(Subscription, List<IcsEvent>)>[];
+  var _hiddenIds = <String>{};
   String? _message;
   var _loading = false;
   var _canEdit = false;
@@ -61,6 +68,9 @@ class _MonthPageState extends State<MonthPage> with WidgetsBindingObserver {
       final canEdit = (await _store.load()).isComplete;
       if (stale()) return;
       _canEdit = canEdit;
+      final hiddenIds = await _store.loadHiddenSubscriptionIds();
+      if (stale()) return;
+      _hiddenIds = hiddenIds;
       final loaded = await loadDatabaseAndCalendars(_store);
       if (stale()) return;
       // A calendar that failed keeps what it showed before.
@@ -87,16 +97,49 @@ class _MonthPageState extends State<MonthPage> with WidgetsBindingObserver {
     }
   }
 
-  List<Event> _visibleEventsSortedByTitle() {
-    final weeks = weeksToDisplay(_month.year, _month.month);
-    final from = dayKey(weeks.first.first);
-    final to = dayKey(weeks.last.last);
+  List<Event> _visibleEventsSortedByTitle(String from, String to) {
     return [
       ..._database,
       for (final (subscription, events) in _calendars)
-        ...eventsBetweenDaysInclusive(events, from, to, subscription.color),
+        if (!_hiddenIds.contains(subscription.id))
+          ...eventsBetweenDaysInclusive(events, from, to, subscription.color),
     ]..sort(
         (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+  }
+
+  Future<void> _setSubscriptionVisible(String id, bool visible) async {
+    setState(() {
+      _hiddenIds = {..._hiddenIds};
+      visible ? _hiddenIds.remove(id) : _hiddenIds.add(id);
+    });
+    try {
+      await _store.saveHiddenSubscriptionIds(_hiddenIds);
+    } catch (e) {
+      if (mounted) showMessage(context, 'Could not save: $e');
+    }
+  }
+
+  Widget _subscriptionToggles() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        children: [
+          for (final (subscription, _) in _calendars)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: FilterChip(
+                avatar: CircleAvatar(
+                    backgroundColor: Color(subscription.color)),
+                label: Text(subscription.name),
+                selected: !_hiddenIds.contains(subscription.id),
+                onSelected: (visible) =>
+                    _setSubscriptionVisible(subscription.id, visible),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   void _close() => setState(() {
@@ -205,17 +248,20 @@ class _MonthPageState extends State<MonthPage> with WidgetsBindingObserver {
       appBar: AppBar(
         title: Text(DateFormat.yMMMM(locale).format(_month)),
         actions: [
-          IconButton(
+          IconButton.filled(
+            style: _headerButtonStyle,
             icon: const Icon(Icons.chevron_left),
             tooltip: 'Previous month',
             onPressed: () => _shift(-1),
           ),
-          IconButton(
+          IconButton.filled(
+            style: _headerButtonStyle,
             icon: const Icon(Icons.chevron_right),
             tooltip: 'Next month',
             onPressed: () => _shift(1),
           ),
-          IconButton(
+          IconButton.filled(
+            style: _headerButtonStyle,
             icon: const Icon(Icons.settings),
             tooltip: 'Settings',
             onPressed: _openSettings,
@@ -225,7 +271,11 @@ class _MonthPageState extends State<MonthPage> with WidgetsBindingObserver {
       body: SafeArea(
         child: Column(
           children: [
-            if (_loading) const LinearProgressIndicator(),
+            // Keeps its height, so loading does not change the number of weeks.
+            SizedBox(
+              height: 4,
+              child: _loading ? const LinearProgressIndicator() : null,
+            ),
             if (_message != null)
               Padding(
                 padding: const EdgeInsets.all(8),
@@ -242,7 +292,8 @@ class _MonthPageState extends State<MonthPage> with WidgetsBindingObserver {
                   child: MonthGrid(
                     month: _month,
                     today: DateTime.utc(now.year, now.month, now.day),
-                    events: _visibleEventsSortedByTitle(),
+                    eventsBetween: _visibleEventsSortedByTitle,
+                    keyboardHeight: MediaQuery.viewInsetsOf(context).bottom,
                     onDayTap: _onDayTap,
                     onEventTap: _onEventTap,
                     panelDay: _selectedDay,
@@ -251,6 +302,7 @@ class _MonthPageState extends State<MonthPage> with WidgetsBindingObserver {
                 ),
               ),
             ),
+            if (_calendars.isNotEmpty) _subscriptionToggles(),
           ],
         ),
       ),

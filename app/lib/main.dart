@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'month_page.dart';
+import 'theme.dart';
 
 void main() => runApp(const KalenderApp());
 
@@ -12,9 +13,7 @@ class KalenderApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Kalender',
-      theme: ThemeData(colorSchemeSeed: Colors.indigo),
-      darkTheme: ThemeData(
-          colorSchemeSeed: Colors.indigo, brightness: Brightness.dark),
+      theme: buildKalenderTheme(),
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: [
         const Locale('en'),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'dates.dart';
 import 'event.dart';
+import 'theme.dart';
 
 class EventActions extends StatelessWidget {
   const EventActions({
@@ -29,11 +30,11 @@ class EventActions extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-                icon: const Icon(Icons.edit),
+                icon: const Icon(Icons.edit, color: editColor),
                 tooltip: 'Edit event',
                 onPressed: onEdit),
             IconButton(
-                icon: const Icon(Icons.delete),
+                icon: const Icon(Icons.delete, color: deleteColor),
                 tooltip: 'Remove event',
                 onPressed: onDelete),
             IconButton(
